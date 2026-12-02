@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "name": "bark-example",
+  "version": "1.0.0",
+  "main": "index.jsx",
+  "scripts": {
+    "dev": "bark dev",
+    "test": "bark test"
+  },
+  "dependencies": {
+    "bark": "file:.."
+  }
+}

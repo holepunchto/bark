@@ -1,0 +1,104 @@
+{
+  "name": "bark",
+  "version": "0.0.0",
+  "description": "Build native applications with Bare and React",
+  "exports": {
+    "./package": "./package.json",
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./hot": {
+      "types": "./hot.d.ts",
+      "default": "./hot.js"
+    },
+    "./test": {
+      "types": "./lib/harness.d.ts",
+      "default": "./lib/harness.js"
+    }
+  },
+  "imports": {
+    "fs": {
+      "bare": "bare-fs",
+      "default": "fs"
+    },
+    "os": {
+      "bare": "bare-os",
+      "default": "os"
+    },
+    "path": {
+      "bare": "bare-path",
+      "default": "path"
+    },
+    "url": {
+      "bare": "bare-url",
+      "default": "url"
+    }
+  },
+  "bin": {
+    "bark": "bin.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "hot.js",
+    "hot.d.ts",
+    "bin.js",
+    "lib",
+    "templates"
+  ],
+  "workspaces": [
+    "example"
+  ],
+  "scripts": {
+    "format": "prettier --write . && lunte --fix",
+    "lint": "prettier --check . && lunte",
+    "test": "npm run test:bare && npm run test:node",
+    "test:bare": "brittle-bare --coverage test.js",
+    "test:node": "brittle-node --coverage test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/holepunchto/bark.git"
+  },
+  "author": "Holepunch",
+  "license": "Apache-2.0",
+  "bugs": {
+    "url": "https://github.com/holepunchto/bark/issues"
+  },
+  "homepage": "https://github.com/holepunchto/bark#readme",
+  "dependencies": {
+    "bare-animation-frame": "^0.1.1",
+    "bare-build": "^1.7.0",
+    "bare-bundle-compress": "^0.1.1",
+    "bare-bundle-lower": "^0.1.4",
+    "bare-bundle-type-strip": "^0.1.0",
+    "bare-device": "^0.1.11",
+    "bare-fs": "^4.8.2",
+    "bare-native": "^0.3.8",
+    "bare-native-query": "^0.1.0",
+    "bare-native-react": "^0.1.2",
+    "bare-native-test": "^0.1.8",
+    "bare-os": "^3.9.3",
+    "bare-path": "^3.1.2",
+    "bare-pointer": "^0.1.8",
+    "bare-refresh": "^0.1.0",
+    "bare-refresh-loop": "^0.1.2",
+    "bare-refresh-transport-tcp": "^0.1.0",
+    "bare-tap": "^1.1.0",
+    "bare-url": "^2.5.8",
+    "paparam": "^1.15.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "bare-bundle": "^1.12.0",
+    "bare-refresh-build": "^0.1.2",
+    "brittle": "^4.3.0",
+    "lunte": "^1.8.0",
+    "prettier": "^3.4.1",
+    "prettier-config-holepunch": "^2.0.0",
+    "react": "^19.0.0"
+  }
+}

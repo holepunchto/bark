@@ -1,0 +1,14 @@
+{
+  "name": "{{package}}",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.jsx",
+  "scripts": {
+    "dev": "bark dev",
+    "test": "bark test"
+  },
+  "dependencies": {
+    "bark": "^{{version}}",
+    "react": "^19.0.0"
+  }
+}
