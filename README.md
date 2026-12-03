@@ -217,6 +217,10 @@ Bark writes these to the directory of the app, which should be left out of versi
 | `out`      | What `bark run`, `bark build` and `bark test` build. |
 | `out-dev`  | What `bark dev` builds.                              |
 
+## Credits
+
+The `bark` package name on npm was kindly donated by [Ian Jorgensen](https://github.com/ianjorgensen).
+
 ## License
 
 Apache-2.0
