@@ -46,7 +46,7 @@ render(<App />, window, { module })
 window.show()
 ```
 
-Modules can be written in JavaScript or TypeScript, with or without JSX: `.js`, `.jsx`, `.ts`, `.tsx`, and the `.cjs`, `.mjs`, `.cts` and `.mts` forms. When the app is bundled, types are stripped and JSX is lowered to calls to `react/jsx-runtime`, which `bark` brings into the bundle, so a module that uses JSX imports nothing for it. A module can leave out its extension when it is required, such as `require('./app')` for `app.jsx`. Types are stripped, not checked, so run `tsc` for that.
+Modules can be written in JavaScript or TypeScript, with or without JSX: `.js`, `.jsx`, `.ts`, `.tsx`, and the `.cjs`, `.mjs`, `.cts` and `.mts` forms. As each module is bundled, types are stripped and JSX is lowered to calls to `react/jsx-runtime`, so a module that uses JSX imports nothing for it. `process.env.NODE_ENV` is also replaced with the mode of the command: `development` for `bark dev`, `test` for `bark test` and `production` otherwise. A module can leave out its extension when it is required, such as `require('./app')` for `app.jsx`. Types are stripped, not checked, so run `tsc` for that.
 
 Passing `module` to `render()` lets a development build refresh the tree in place when the module changes. The hooks for refreshing modules by hand are exported from `bark/hot`, and do nothing outside a development build.
 
@@ -212,7 +212,6 @@ Bark writes these to the directory of the app, which should be left out of versi
 
 | Path       | Contents                                             |
 | :--------- | :--------------------------------------------------- |
-| `.bark`    | The entry points it generates around the app.        |
 | `.refresh` | The staged development build.                        |
 | `out`      | What `bark run`, `bark build` and `bark test` build. |
 | `out-dev`  | What `bark dev` builds.                              |
