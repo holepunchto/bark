@@ -1,6 +1,6 @@
 {
   "name": "bark",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Build native applications with Bare and React",
   "exports": {
     "./package": "./package.json",
