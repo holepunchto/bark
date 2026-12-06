@@ -1,4 +1,3 @@
 node_modules
-.refresh
-out
-out-dev
+/.cache
+/out

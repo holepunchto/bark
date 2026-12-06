@@ -104,9 +104,9 @@ test('an app is built into the output directory', commands, async (t) => {
 
     t.is(code, 0)
 
-    const built = /^Built (.+)$/m.exec(stdout)[1]
+    const built = path.resolve(base, /^Built (.+)$/m.exec(stdout)[1])
 
-    t.ok(built.startsWith(path.join(base, args.length === 0 ? 'out' : 'dist')))
+    t.ok(built.startsWith(path.join(base, args.length === 0 ? 'out' : 'dist', os.platform())))
     t.ok(fs.existsSync(built))
   }
 })
@@ -178,6 +178,39 @@ test('the doctor fails an app whose config does not load', commands, async (t) =
 
   t.is(code, 1)
   t.ok(/bark\.config\.js does not load: Broken/.test(stdout))
+})
+
+test('clean removes what Bark has written, and nothing else', commands, async (t) => {
+  const base = await app(t)
+
+  for (const dir of ['.cache/bark/run', '.cache/other', 'out/darwin', 'dist']) {
+    fs.mkdirSync(path.join(base, dir), { recursive: true })
+    fs.writeFileSync(path.join(base, dir, 'file'), '')
+  }
+
+  t.is((await bark(['clean'], { cwd: base })).code, 0)
+
+  t.alike(fs.readdirSync(base).sort(), [
+    '.cache',
+    'bark.config.js',
+    'dist',
+    'index.js',
+    'node_modules',
+    'package.json'
+  ])
+  t.alike(fs.readdirSync(path.join(base, '.cache')), ['other'])
+})
+
+test('clean refuses to remove anything outside an app', commands, async (t) => {
+  const base = await t.tmp()
+
+  fs.mkdirSync(path.join(base, 'out'))
+
+  const { code, stderr } = await bark(['clean'], { cwd: base })
+
+  t.is(code, 1)
+  t.ok(stderr.includes('No bark.config.js'))
+  t.ok(fs.existsSync(path.join(base, 'out')))
 })
 
 const bin = path.join(__dirname, 'bin.js')

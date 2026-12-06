@@ -86,11 +86,15 @@ const create = command(
 
 const doctor = command(
   'doctor',
-  summary('Check what this machine and the app in it are missing'),
+  summary('Check what the app and this machine are missing'),
   async () => {
     await require('./lib/commands/doctor')()
   }
 )
+
+const clean = command('clean', summary('Remove what Bark has written'), async () => {
+  await require('./lib/commands/clean')()
+})
 
 const cmd = command(
   pkg.name,
@@ -101,8 +105,9 @@ const cmd = command(
   run,
   build,
   test,
-  doctor,
   devices,
+  doctor,
+  clean,
   bail(onbail),
   ({ flags }) => {
     if (flags.version) return console.log(`v${pkg.version}`)
