@@ -106,7 +106,7 @@ test('an app is built into the output directory', commands, async (t) => {
 
     const built = path.resolve(base, /^Built (.+)$/m.exec(stdout)[1])
 
-    t.ok(built.startsWith(path.join(base, args.length === 0 ? 'out' : 'dist', os.platform())))
+    t.is(path.dirname(built), path.join(base, args.length === 0 ? 'out' : 'dist', os.platform()))
     t.ok(fs.existsSync(built))
   }
 })
