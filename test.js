@@ -125,6 +125,18 @@ test('a running app prints what it prints', commands, async (t) => {
   if (os.platform() !== 'darwin') t.is(code, 3)
 })
 
+test('the arguments after -- are passed to the app', commands, async (t) => {
+  const base = await app(t, {
+    'index.js': 'console.log(JSON.stringify(Bare.argv.slice(1)))\nBare.exit(0)\n'
+  })
+
+  const { stdout } = await bark(['run', '--platform', os.platform(), '--', '--flag', 'a b'], {
+    cwd: base
+  })
+
+  t.ok(stdout.includes('["--flag","a b"]'))
+})
+
 test('TypeScript and JSX modules are compiled as the app is built', commands, async (t) => {
   const base = await app(t, {
     'package.json': '{ "name": "fixture", "main": "index.tsx" }\n',
