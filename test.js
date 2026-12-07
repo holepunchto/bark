@@ -138,8 +138,17 @@ test('TypeScript and JSX modules are compiled as the app is built', commands, as
 })
 
 test('a development build refreshes as its files change', commands, async (t) => {
+  // GTK quits an app that nothing holds, such as one without windows, so on
+  // Linux the app holds itself.
   const base = await app(t, {
-    'index.js': "console.log(require('./message'))\n",
+    'package.json': JSON.stringify({
+      name: 'fixture',
+      main: 'index.js',
+      imports: { '#hold': { linux: './hold.js', default: './none.js' } }
+    }),
+    'hold.js': "require('bare-gtk/application').getDefault().hold()\n",
+    'none.js': '',
+    'index.js': "require('#hold')\nconsole.log(require('./message'))\n",
     'message.js': "module.exports = 'Before'\n"
   })
 

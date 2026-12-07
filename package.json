@@ -75,7 +75,7 @@
     "bare-bundle-type-strip": "^0.1.1",
     "bare-device": "^0.1.14",
     "bare-fs": "^4.8.2",
-    "bare-native": "^0.3.10",
+    "bare-native": "^0.3.11",
     "bare-native-query": "^0.1.0",
     "bare-native-react": "^0.1.4",
     "bare-native-test": "^0.2.1",
