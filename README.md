@@ -87,6 +87,14 @@ A transform is called as `transform(bundle, { hosts })` with a bundle from <http
 
 ### Commands
 
+`bark dev`, `bark run` and `bark test` launch the app with the arguments that follow `--`. The app reads them from `Bare.argv`, where they follow the path of the executable in `Bare.argv[0]`:
+
+```console
+bark dev -- --verbose
+```
+
+On macOS, `bark test` also launches the app with `-ApplePersistenceIgnoreState YES`, ahead of the arguments.
+
 #### `bark create`
 
 Create a new app in a directory that is empty or does not exist yet.
@@ -100,7 +108,7 @@ bark create <dir> [--name <name>] [--identifier <id>]
 Build a development version of the app, run it on a device, and refresh it as its files change. Failures are printed as they happen, and shown in the app in an overlay. Press Ctrl+C to close the app and stop.
 
 ```console
-bark dev [--platform <name>] [--device|-d <name>] [--port <port>]
+bark dev [--platform <name>] [--device|-d <name>] [--port <port>] [-- <arg>...]
 ```
 
 The app connects to React DevTools whenever it is running, so it can be started before or after the app:
@@ -116,7 +124,7 @@ On Android, the ports for refreshing the app and for React DevTools are forwarde
 Build the app as it ships, run it on a device, and print what it prints until it exits or Ctrl+C is pressed.
 
 ```console
-bark run [--platform <name>] [--device|-d <name>]
+bark run [--platform <name>] [--device|-d <name>] [-- <arg>...]
 ```
 
 #### `bark build`
@@ -132,7 +140,7 @@ bark build [--host <host>]... [--out|-o <dir>] [--package]
 Build the tests of the app into an app, run them on a device, and report the outcome. The tests are read from `test` with any of the extensions above, such as `test.js` or `test.tsx`, unless told otherwise.
 
 ```console
-bark test [entry] [--platform <name>] [--device|-d <name>]
+bark test [entry] [--platform <name>] [--device|-d <name>] [-- <arg>...]
 ```
 
 Tests are written with the helpers from `bark/test`, which ordinary apps leave out:
@@ -188,6 +196,8 @@ List the devices apps can run on, such as this machine, iOS simulators, paired i
 ```console
 bark devices [--platform <name>] [--json]
 ```
+
+The commands that run the app take `--device` as either the name or the ID of a device, as listed here. Devices that share a name, such as two phones of the same model, are told apart by their IDs, such as the serial numbers that `adb devices` lists for Android.
 
 #### `bark doctor`
 
