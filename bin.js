@@ -31,13 +31,14 @@ const dev = command(
 
 const run = command(
   'run',
-  summary('Build the app as it ships and run it on a device'),
+  summary('Run the app on a device, as it was built'),
   flag('--platform <name>', 'The platform to run on (default: the current platform)'),
   flag('--device|-d <name>', 'The name of the device to run on'),
+  flag('--clean', 'Build the app again before running it'),
   async ({ flags }) => {
-    const { platform, device } = flags
+    const { platform, device, clean } = flags
 
-    await require('./lib/commands/run')({ platform, device })
+    await require('./lib/commands/run')({ platform, device, clean })
   }
 )
 

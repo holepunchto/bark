@@ -113,10 +113,10 @@ On Android, the ports for refreshing the app and for React DevTools are forwarde
 
 #### `bark run`
 
-Build the app as it ships, run it on a device, and print what it prints until it exits or Ctrl+C is pressed.
+Run the app on a device, as it was built, and print what it prints until it exits or Ctrl+C is pressed. The app is built when it does not exist yet, and built again with `--clean`.
 
 ```console
-bark run [--platform <name>] [--device|-d <name>]
+bark run [--platform <name>] [--device|-d <name>] [--clean]
 ```
 
 #### `bark build`
