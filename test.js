@@ -1,11 +1,10 @@
 const test = require('brittle')
+const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { pathToFileURL } = require('url')
 const pack = require('bare-refresh-build/pack')
-const Bundle = require('bare-bundle')
 const config = require('./lib/config')
-const transforms = require('./lib/transforms')
 
 const fixtures = path.join(__dirname, 'test', 'fixtures')
 
@@ -47,35 +46,15 @@ test('app entry points leave the tooling out of the bundle', async (t) => {
   }
 })
 
-test('TypeScript and JSX modules are compiled to JavaScript', (t) => {
-  const bundle = new Bundle()
-    .write('/index.js', "require('react/jsx-runtime')\nrequire('./app')", {
-      main: true,
-      type: 'script',
-      imports: { 'react/jsx-runtime': '/jsx-runtime.js', './app': '/app.tsx' }
-    })
-    .write('/app.tsx', 'module.exports = <View>{label as string}</View>', { type: 'script' })
-    .write('/jsx-runtime.js', 'exports.jsx = () => {}', { type: 'script' })
-
-  let result = bundle
-
-  for (const transform of transforms({ transforms: [] })) result = transform(result)
-
-  const app = result.read('/app.jsx').toString()
-
-  t.ok(app.includes('require("react/jsx-runtime")'), 'with the JSX lowered')
-  t.absent(app.includes(' as '), 'and the types stripped')
-})
-
-// The commands only run in Node.js.
+// The commands only run in Node.js, and build and launch apps on this machine.
 const isNode = typeof Bare === 'undefined'
 
-test('a created app is configured for each platform', { skip: !isNode }, async (t) => {
-  const create = require('./lib/commands/create')
+const commands = { skip: !isNode, timeout: 5 * 60 * 1000 }
 
+test('a created app is configured for each platform', commands, async (t) => {
   const base = path.join(await t.tmp(), "Bob's App")
 
-  silently(() => create({ dir: base, identifier: 'com.example.bob' }))
+  t.is((await bark(['create', base, '--identifier', 'com.example.bob'])).code, 0)
 
   const ios = await config(base, { platform: 'ios', device: null, hosts: ['ios-arm64'] })
   const darwin = await config(base, { platform: 'darwin', device: null, hosts: ['darwin-arm64'] })
@@ -85,24 +64,299 @@ test('a created app is configured for each platform', { skip: !isNode }, async (
   t.absent(darwin.build.provisioningProfile)
 })
 
-test('an app is not created over another', { skip: !isNode }, async (t) => {
-  const create = require('./lib/commands/create')
-
+test('an app is not created over another', commands, async (t) => {
   const base = await t.tmp()
 
-  require('fs').writeFileSync(path.join(base, 'index.js'), '')
+  fs.writeFileSync(path.join(base, 'index.js'), '')
 
-  t.exception(() => create({ dir: base }), /is not empty/)
+  const { code, stderr } = await bark(['create', base])
+
+  t.is(code, 1)
+  t.ok(/is not empty/.test(stderr))
 })
 
-function silently(fn) {
-  const log = console.log
+test('a created app passes its own tests', commands, async (t) => {
+  const base = path.join(await t.tmp(), 'app')
 
-  console.log = () => {}
+  await bark(['create', base])
 
-  try {
-    return fn()
-  } finally {
-    console.log = log
+  link(base)
+
+  t.is((await bark(['test'], { cwd: base })).code, 0)
+})
+
+test('tests that fail fail the run', commands, async (t) => {
+  const base = await app(t, {
+    'checks.js': "require('bark/test').test('fails', (t) => t.fail())\n"
+  })
+
+  const { code, stdout } = await bark(['test', 'checks'], { cwd: base })
+
+  t.is(code, 1)
+  t.ok(/^not ok 1 - fails$/m.test(stdout))
+})
+
+test('an app is built into the output directory', commands, async (t) => {
+  const base = await app(t)
+
+  for (const args of [[], ['--out', 'dist']]) {
+    const { code, stdout } = await bark(['build', ...args], { cwd: base })
+
+    t.is(code, 0)
+
+    const built = path.resolve(base, /^Built (.+)$/m.exec(stdout)[1])
+
+    // Within a directory for the platform or host it is built for.
+    t.is(path.dirname(path.dirname(built)), path.join(base, args.length === 0 ? 'out' : 'dist'))
+    t.ok(fs.existsSync(built))
   }
+})
+
+test('a running app prints what it prints', commands, async (t) => {
+  const base = await app(t, {
+    'index.js': "console.log('Hello from the app')\nBare.exit(3)\n"
+  })
+
+  const { code, stdout } = await bark(['run'], { cwd: base })
+
+  t.ok(/^Hello from the app$/m.test(stdout))
+
+  // macOS does not report how an app exits.
+  if (os.platform() !== 'darwin') t.is(code, 3)
+})
+
+test('TypeScript and JSX modules are compiled as the app is built', commands, async (t) => {
+  const base = await app(t, {
+    'package.json': '{ "name": "fixture", "main": "index.tsx" }\n',
+    'index.tsx':
+      'const element: object = <view />\nconsole.log(typeof element, process.env.NODE_ENV)\nBare.exit(0)\n'
+  })
+
+  const { stdout } = await bark(['run'], { cwd: base })
+
+  t.ok(/^object production$/m.test(stdout))
+})
+
+test('a development build refreshes as its files change', commands, async (t) => {
+  // GTK quits an app that nothing holds, such as one without windows, so on
+  // Linux the app holds itself.
+  const base = await app(t, {
+    'package.json': JSON.stringify({
+      name: 'fixture',
+      main: 'index.js',
+      imports: { '#hold': { linux: './hold.js', default: './none.js' } }
+    }),
+    'hold.js': "require('bare-gtk/application').getDefault().hold()\n",
+    'none.js': '',
+    'index.js': "require('#hold')\nconsole.log(require('./message'))\n",
+    'message.js': "module.exports = 'Before'\n"
+  })
+
+  const dev = start(['dev', '--port', String(await freePort())], { cwd: base })
+
+  t.teardown(() => dev.kill())
+
+  await dev.line('Before')
+
+  fs.writeFileSync(path.join(base, 'message.js'), "module.exports = 'After'\n")
+
+  await dev.line('After')
+
+  t.pass('the edit reached the app')
+
+  // Windows has no signal for Ctrl+C that one process can send another.
+  if (os.platform() !== 'win32') t.is(await dev.interrupt(), 0, 'and stops on Ctrl+C')
+})
+
+test('this machine is listed as a device', commands, async (t) => {
+  const { code, stdout } = await bark(['devices', '--json', '--platform', os.platform()])
+
+  t.is(code, 0)
+
+  const devices = JSON.parse(stdout)
+
+  t.ok(devices.some((device) => device.kind === 'local' && device.running))
+  t.ok(devices.every((device) => device.platform === os.platform()))
+})
+
+test('the doctor fails an app whose config does not load', commands, async (t) => {
+  const base = await app(t, {
+    'bark.config.js': "throw new Error('Broken')\n"
+  })
+
+  const { code, stdout } = await bark(['doctor'], { cwd: base })
+
+  t.is(code, 1)
+  t.ok(/bark\.config\.js does not load: Broken/.test(stdout))
+})
+
+test('clean removes what Bark has written, and nothing else', commands, async (t) => {
+  const base = await app(t)
+
+  for (const dir of ['.cache/bark/run', '.cache/other', 'out/darwin', 'dist']) {
+    fs.mkdirSync(path.join(base, dir), { recursive: true })
+    fs.writeFileSync(path.join(base, dir, 'file'), '')
+  }
+
+  t.is((await bark(['clean'], { cwd: base })).code, 0)
+
+  t.alike(fs.readdirSync(base).sort(), [
+    '.cache',
+    'bark.config.js',
+    'dist',
+    'index.js',
+    'node_modules',
+    'package.json'
+  ])
+  t.alike(fs.readdirSync(path.join(base, '.cache')), ['other'])
+})
+
+test('clean refuses to remove anything outside an app', commands, async (t) => {
+  const base = await t.tmp()
+
+  fs.mkdirSync(path.join(base, 'out'))
+
+  const { code, stderr } = await bark(['clean'], { cwd: base })
+
+  t.is(code, 1)
+  t.ok(stderr.includes('No bark.config.js'))
+  t.ok(fs.existsSync(path.join(base, 'out')))
+})
+
+const bin = path.join(__dirname, 'bin.js')
+
+function bark(args, opts = {}) {
+  const child = spawn(args, opts)
+
+  const stdout = []
+  const stderr = []
+
+  child.stdout.on('data', (data) => stdout.push(data))
+  child.stderr.on('data', (data) => stderr.push(data))
+
+  return new Promise((resolve, reject) => {
+    child.on('error', reject).on('close', (code) =>
+      resolve({
+        code,
+        stdout: Buffer.concat(stdout).toString(),
+        stderr: Buffer.concat(stderr).toString()
+      })
+    )
+  })
+}
+
+// A long running command, whose output is waited on line by line.
+function start(args, opts = {}) {
+  const child = spawn(args, opts)
+
+  const lines = []
+  const waiting = []
+
+  let buffered = ''
+
+  child.stdout.on('data', (data) => {
+    const parts = (buffered + data.toString()).split(/\r?\n/)
+
+    buffered = parts.pop()
+
+    for (const line of parts) {
+      lines.push(line)
+
+      for (const wait of waiting) wait()
+    }
+  })
+
+  const errors = []
+
+  child.stderr.on('data', (data) => errors.push(data))
+
+  // Everything printed so far, for a failure to show.
+  const output = () =>
+    [...lines, buffered, Buffer.concat(errors).toString()].filter(Boolean).join('\n')
+
+  const closed = new Promise((resolve) => child.on('close', resolve))
+
+  return {
+    line(expected, timeout = 2 * 60 * 1000) {
+      return new Promise((resolve, reject) => {
+        const fail = (reason) => {
+          clearTimeout(timer)
+
+          reject(new Error(`${reason} printing '${expected}':\n${output()}`))
+        }
+
+        const timer = setTimeout(() => fail('Timed out before'), timeout)
+
+        const wait = () => {
+          if (!lines.includes(expected)) return
+
+          clearTimeout(timer)
+
+          waiting.splice(waiting.indexOf(wait), 1)
+
+          resolve()
+        }
+
+        waiting.push(wait)
+
+        closed.then(() => fail('Exited before'))
+
+        wait()
+      })
+    },
+    interrupt() {
+      child.kill('SIGINT')
+
+      return closed
+    },
+    kill() {
+      if (child.exitCode === null) child.kill('SIGINT')
+
+      return closed
+    }
+  }
+}
+
+function spawn(args, opts = {}) {
+  const { cwd = __dirname } = opts
+
+  return require('child_process').spawn(process.execPath, [bin, ...args], {
+    cwd,
+    stdio: ['ignore', 'pipe', 'pipe']
+  })
+}
+
+// An app outside of this package, which resolves its dependencies from it.
+async function app(t, files = {}) {
+  const base = await t.tmp()
+
+  files = {
+    'package.json': '{ "name": "fixture", "main": "index.js" }\n',
+    'bark.config.js': "module.exports = { identifier: 'to.holepunch.bark.fixture' }\n",
+    'index.js': '',
+    ...files
+  }
+
+  for (const name in files) fs.writeFileSync(path.join(base, name), files[name])
+
+  link(base)
+
+  return base
+}
+
+// A junction needs no privileges on Windows, and is a plain link elsewhere.
+function link(base) {
+  fs.symlinkSync(path.join(__dirname, 'node_modules'), path.join(base, 'node_modules'), 'junction')
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const server = require('net').createServer()
+
+    server.on('error', reject).listen(0, () => {
+      const { port } = server.address()
+
+      server.close(() => resolve(port))
+    })
+  })
 }

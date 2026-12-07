@@ -2,7 +2,5 @@ coverage
 node_modules
 package-lock.json
 prebuilds
-.bark
-.refresh
+.cache
 out
-out-dev

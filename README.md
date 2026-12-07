@@ -46,7 +46,7 @@ render(<App />, window, { module })
 window.show()
 ```
 
-Modules can be written in JavaScript or TypeScript, with or without JSX: `.js`, `.jsx`, `.ts`, `.tsx`, and the `.cjs`, `.mjs`, `.cts` and `.mts` forms. When the app is bundled, types are stripped and JSX is lowered to calls to `react/jsx-runtime`, which `bark` brings into the bundle, so a module that uses JSX imports nothing for it. A module can leave out its extension when it is required, such as `require('./app')` for `app.jsx`. Types are stripped, not checked, so run `tsc` for that.
+Modules can be written in JavaScript or TypeScript, with or without JSX: `.js`, `.jsx`, `.ts`, `.tsx`, and the `.cjs`, `.mjs`, `.cts` and `.mts` forms. As each module is bundled, types are stripped and JSX is lowered to calls to `react/jsx-runtime`, so a module that uses JSX imports nothing for it. `process.env.NODE_ENV` is also replaced with the mode of the command: `development` for `bark dev`, `test` for `bark test` and `production` otherwise. A module can leave out its extension when it is required, such as `require('./app')` for `app.jsx`. Types are stripped, not checked, so run `tsc` for that.
 
 Passing `module` to `render()` lets a development build refresh the tree in place when the module changes. The hooks for refreshing modules by hand are exported from `bark/hot`, and do nothing outside a development build.
 
@@ -87,6 +87,14 @@ A transform is called as `transform(bundle, { hosts })` with a bundle from <http
 
 ### Commands
 
+#### `bark create`
+
+Create a new app in a directory that is empty or does not exist yet.
+
+```console
+bark create <dir> [--name <name>] [--identifier <id>]
+```
+
 #### `bark dev`
 
 Build a development version of the app, run it on a device, and refresh it as its files change. Failures are printed as they happen, and shown in the app in an overlay. Press Ctrl+C to close the app and stop.
@@ -113,7 +121,7 @@ bark run [--platform <name>] [--device|-d <name>]
 
 #### `bark build`
 
-Build the app for distribution, into `out` unless told otherwise. Hosts of the same platform are built together, such as both macOS hosts into one app, and each platform is configured on its own. When building for more than one platform, each gets a directory of its own in the output directory.
+Build the app for distribution, into `out` unless told otherwise. Hosts of the same platform are built together, such as both macOS hosts into one app, and each platform is configured on its own and built into a directory of its own, such as `out/darwin`.
 
 ```console
 bark build [--host <host>]... [--out|-o <dir>] [--package]
@@ -173,14 +181,6 @@ Each comes in six forms, such as `getByText()`, which throws unless exactly one 
 
 Unlike in React Native Testing Library, `waitForElementToBeRemoved()` resolves at once if the element is already gone, as a press only resolves once a frame has passed, by which time what it changed has usually been committed.
 
-#### `bark create`
-
-Create a new app in a directory that is empty or does not exist yet.
-
-```console
-bark create <dir> [--name <name>] [--identifier <id>]
-```
-
 #### `bark devices`
 
 List the devices apps can run on, such as this machine, iOS simulators, paired iPhones and iPads, and Android devices and emulators.
@@ -191,10 +191,18 @@ bark devices [--platform <name>] [--json]
 
 #### `bark doctor`
 
-Check what this machine and the app in it are missing, such as the tools that reach each kind of device, or a second copy of `react` or `bare-native`.
+Check what the app and this machine are missing, such as the tools that reach each kind of device, or a second copy of `react` or `bare-native`.
 
 ```console
 bark doctor
+```
+
+#### `bark clean`
+
+Remove what Bark has written, as listed in [Generated files](#generated-files). What `bark build --out` built elsewhere is left alone.
+
+```console
+bark clean
 ```
 
 ### Running on an iPhone or iPad
@@ -210,12 +218,10 @@ A development build reaches this machine over the local network, so the device m
 
 Bark writes these to the directory of the app, which should be left out of version control:
 
-| Path       | Contents                                             |
-| :--------- | :--------------------------------------------------- |
-| `.bark`    | The entry points it generates around the app.        |
-| `.refresh` | The staged development build.                        |
-| `out`      | What `bark run`, `bark build` and `bark test` build. |
-| `out-dev`  | What `bark dev` builds.                              |
+| Path          | Contents                                                    |
+| :------------ | :---------------------------------------------------------- |
+| `out`         | What `bark build` builds, in a directory for each platform. |
+| `.cache/bark` | What `bark dev`, `bark run` and `bark test` build to run.   |
 
 ## Credits
 

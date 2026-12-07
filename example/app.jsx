@@ -7,7 +7,6 @@ const palettes = {
 }
 
 const styles = StyleSheet.create({
-  // Keeps the content clear of the status bar, notches and the home indicator.
   app: {
     flexGrow: 1,
     paddingTop: 'env(safe-area-inset-top)',
