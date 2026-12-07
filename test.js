@@ -106,7 +106,8 @@ test('an app is built into the output directory', commands, async (t) => {
 
     const built = path.resolve(base, /^Built (.+)$/m.exec(stdout)[1])
 
-    t.is(path.dirname(built), path.join(base, args.length === 0 ? 'out' : 'dist', os.platform()))
+    // Within a directory for the platform or host it is built for.
+    t.is(path.dirname(path.dirname(built)), path.join(base, args.length === 0 ? 'out' : 'dist'))
     t.ok(fs.existsSync(built))
   }
 })
@@ -256,15 +257,31 @@ function start(args, opts = {}) {
     }
   })
 
-  child.stderr.resume()
+  const errors = []
+
+  child.stderr.on('data', (data) => errors.push(data))
+
+  // Everything printed so far, for a failure to show.
+  const output = () =>
+    [...lines, buffered, Buffer.concat(errors).toString()].filter(Boolean).join('\n')
 
   const closed = new Promise((resolve) => child.on('close', resolve))
 
   return {
-    line(expected) {
+    line(expected, timeout = 2 * 60 * 1000) {
       return new Promise((resolve, reject) => {
+        const fail = (reason) => {
+          clearTimeout(timer)
+
+          reject(new Error(`${reason} printing '${expected}':\n${output()}`))
+        }
+
+        const timer = setTimeout(() => fail('Timed out before'), timeout)
+
         const wait = () => {
           if (!lines.includes(expected)) return
+
+          clearTimeout(timer)
 
           waiting.splice(waiting.indexOf(wait), 1)
 
@@ -273,7 +290,7 @@ function start(args, opts = {}) {
 
         waiting.push(wait)
 
-        closed.then(() => reject(new Error(`Exited before printing '${expected}'`)))
+        closed.then(() => fail('Exited before'))
 
         wait()
       })
