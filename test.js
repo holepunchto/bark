@@ -28,6 +28,24 @@ test('config without an identifier', async (t) => {
   await t.exception(config(path.join(fixtures, 'missing-identifier'), {}), /must set an identifier/)
 })
 
+test('config as an ES module, for a package that makes .js files ES modules', async (t) => {
+  const base = await t.tmp()
+
+  fs.writeFileSync(
+    path.join(base, 'package.json'),
+    '{ "name": "fixture", "type": "module", "main": "app.js" }\n'
+  )
+  fs.writeFileSync(
+    path.join(base, 'bark.config.js'),
+    'export default ({ platform }) => ({ identifier: `to.holepunch.${platform}` })\n'
+  )
+
+  const result = await config(base, { platform: 'ios', mode: 'dev' })
+
+  t.is(result.identifier, 'to.holepunch.ios')
+  t.is(result.entry, path.join(base, 'app.js'))
+})
+
 test('app entry points leave the tooling out of the bundle', async (t) => {
   const host = `${os.platform()}-${os.arch()}`
 
@@ -178,6 +196,25 @@ test('a development build refreshes as its files change', commands, async (t) =>
 
   // Windows has no signal for Ctrl+C that one process can send another.
   if (os.platform() !== 'win32') t.is(await dev.interrupt(), 0, 'and stops on Ctrl+C')
+})
+
+test('a running app is closed once the signal of run is aborted', commands, async (t) => {
+  const base = await app(t, {
+    'index.js': "console.log('Running')\nsetInterval(() => {}, 1000)\n"
+  })
+
+  const run = require('./lib/commands/run')
+  const controller = new AbortController()
+  const types = []
+
+  for await (const event of run({ base, signal: controller.signal })) {
+    types.push(event.type)
+
+    if (event.type === 'stdout' && event.line === 'Running') controller.abort()
+  }
+
+  t.ok(types.includes('stdout'))
+  t.absent(types.includes('exit'), 'an app that was closed does not exit by itself')
 })
 
 test('this machine is listed as a device', commands, async (t) => {
