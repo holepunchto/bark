@@ -1,9 +1,7 @@
 #!/usr/bin/env node
-const { command, arg, flag, summary, footer, bail, argv } = require('paparam')
+const { command, arg, rest, flag, summary, bail } = require('paparam')
 const pkg = require('./package')
 const cli = require('./lib/cli')
-
-const PASSTHROUGH = 'Arguments after -- are passed to the app.'
 
 const devices = command(
   'devices',
@@ -25,13 +23,13 @@ const dev = command(
   flag('--platform <name>', 'The platform to run on (default: the current platform)'),
   flag('--device|-d <name>', 'The name or ID of the device to run on'),
   flag('--port <port>', 'The port to serve updates on (default: 9000)'),
-  footer(PASSTHROUGH),
-  async ({ flags }) => {
+  rest('[args...]', 'Arguments to pass to the app, after --').interspersed(),
+  async ({ flags, rest }) => {
     const { platform, device, port } = flags
 
     await cli.run(
       require('./lib/commands/dev'),
-      { platform, device, port: port === undefined ? undefined : Number(port), args: passthrough },
+      { platform, device, port: port === undefined ? undefined : Number(port), args: rest || [] },
       cli.dev,
       { stoppable: true }
     )
@@ -43,13 +41,13 @@ const run = command(
   summary('Build the app as it ships and run it on a device'),
   flag('--platform <name>', 'The platform to run on (default: the current platform)'),
   flag('--device|-d <name>', 'The name or ID of the device to run on'),
-  footer(PASSTHROUGH),
-  async ({ flags }) => {
+  rest('[args...]', 'Arguments to pass to the app, after --').interspersed(),
+  async ({ flags, rest }) => {
     const { platform, device } = flags
 
     await cli.run(
       require('./lib/commands/run'),
-      { platform, device, args: passthrough },
+      { platform, device, args: rest || [] },
       cli.running,
       { stoppable: true }
     )
@@ -79,13 +77,13 @@ const test = command(
   arg('[entry]', 'The entry point of the tests (default: test)'),
   flag('--platform <name>', 'The platform to run on (default: the current platform)'),
   flag('--device|-d <name>', 'The name or ID of the device to run on'),
-  footer(PASSTHROUGH),
-  async ({ args, flags }) => {
+  rest('[args...]', 'Arguments to pass to the app, after --').interspersed(),
+  async ({ args, flags, rest }) => {
     const { platform, device } = flags
 
     await cli.run(
       require('./lib/commands/test'),
-      { entry: args.entry, platform, device, args: passthrough },
+      { entry: args.entry, platform, device, args: rest || [] },
       cli.test
     )
   }
@@ -158,9 +156,4 @@ function onbail({ reason, flag, arg, err }) {
   console.error(subject ? `bark: ${reason}: ${subject}` : `bark: ${reason}`)
 }
 
-// Everything after `--` is passed to the app as it is, rather than parsed.
-const input = argv()
-const separator = input.indexOf('--')
-const passthrough = separator === -1 ? [] : input.slice(separator + 1)
-
-cmd.parse(separator === -1 ? input : input.slice(0, separator))
+cmd.parse()
