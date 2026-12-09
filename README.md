@@ -52,9 +52,10 @@ Passing `module` to `render()` lets a development build refresh the tree in plac
 
 ### Configuration
 
-An app is configured in `bark.config.js`, which exports either an object or a function that returns one. The function is called with what the app is built for, so that options can differ between platforms and devices:
+An app is configured in `bark.config.js`, which exports either an object or a function that returns one. It's a CommonJS or an ES module, as `package.json` makes `.js` files. The function is called with what the app is built for, so that options can differ between platforms and devices. The type of the config, which lists the modes and the options, is exported from `bark/config`:
 
 ```js
+/** @type {import('bark/config').Config} */
 module.exports = ({ platform }) => ({
   name: 'My App',
   identifier: 'com.example.myapp',
@@ -69,7 +70,7 @@ The function is called with:
 | `platform` | The platform, such as `darwin`, `ios` or `android`.                                                              |
 | `device`   | The device from <https://github.com/holepunchto/bare-device>, or `null` when building, as a build has no device. |
 | `hosts`    | The hosts being built for, such as `['ios-arm64']`, when building.                                               |
-| `mode`     | The command the app is configured for: `dev`, `run`, `build` or `test`.                                          |
+| `mode`     | The command the app is configured for: `dev`, `run`, `build` or `test`. `bark doctor` loads it as `dev`.         |
 
 The options are:
 
@@ -84,6 +85,34 @@ The options are:
 | `build`      | `{}`                     | More options for <https://github.com/holepunchto/bare-build>, such as its signing options. |
 
 A transform is called as `transform(bundle, { hosts })` with a bundle from <https://github.com/holepunchto/bare-bundle>, and returns the bundle to use in its place, or a promise for it, as the `transforms` of `bare-build`. Every command passes the bundle of the app through the transforms. `bark build` then compresses it with <https://github.com/holepunchto/bare-bundle-compress>.
+
+### API
+
+Each command is also exported from `bark/commands/<command>`, such as for other tools to build on. A command takes the options of its flags, prints nothing, and yields what it does as events, which the `bark` command line prints:
+
+```js
+const run = require('bark/commands/run')
+
+const controller = new AbortController()
+
+for await (const event of run({ platform: 'ios', signal: controller.signal })) {
+  if (event.type === 'stdout') console.log(event.line)
+}
+```
+
+The events of each command are typed in its declarations. Errors are thrown from the iteration. `dev` and `run` run until the app exits or the `signal` they're given is aborted, which closes the app. `test` is the exception to printing nothing, as the TAP output of the tests goes to the output of this process.
+
+`resolve(base, context)` from `bark/config` resolves the `bark.config.js` in `base` for `context`, with its defaults filled in:
+
+```js
+const { resolve } = require('bark/config')
+
+const { name, identifier } = await resolve(process.cwd(), {
+  platform: 'ios',
+  device: null,
+  mode: 'build'
+})
+```
 
 ### Commands
 

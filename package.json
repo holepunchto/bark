@@ -8,6 +8,42 @@
       "types": "./index.d.ts",
       "default": "./index.js"
     },
+    "./config": {
+      "types": "./config.d.ts",
+      "default": "./config.js"
+    },
+    "./commands/create": {
+      "types": "./lib/commands/create.d.ts",
+      "default": "./lib/commands/create.js"
+    },
+    "./commands/dev": {
+      "types": "./lib/commands/dev.d.ts",
+      "default": "./lib/commands/dev.js"
+    },
+    "./commands/run": {
+      "types": "./lib/commands/run.d.ts",
+      "default": "./lib/commands/run.js"
+    },
+    "./commands/build": {
+      "types": "./lib/commands/build.d.ts",
+      "default": "./lib/commands/build.js"
+    },
+    "./commands/test": {
+      "types": "./lib/commands/test.d.ts",
+      "default": "./lib/commands/test.js"
+    },
+    "./commands/devices": {
+      "types": "./lib/commands/devices.d.ts",
+      "default": "./lib/commands/devices.js"
+    },
+    "./commands/doctor": {
+      "types": "./lib/commands/doctor.d.ts",
+      "default": "./lib/commands/doctor.js"
+    },
+    "./commands/clean": {
+      "types": "./lib/commands/clean.d.ts",
+      "default": "./lib/commands/clean.js"
+    },
     "./hot": {
       "types": "./hot.d.ts",
       "default": "./hot.js"
@@ -41,6 +77,8 @@
   "files": [
     "index.js",
     "index.d.ts",
+    "config.js",
+    "config.d.ts",
     "hot.js",
     "hot.d.ts",
     "bin.js",
@@ -83,16 +121,23 @@
     "bare-path": "^3.1.2",
     "bare-pointer": "^0.2.3",
     "bare-refresh": "^0.1.0",
-    "bare-refresh-loop": "^0.1.6",
+    "bare-refresh-loop": "^0.1.7",
     "bare-refresh-transport-tcp": "^0.1.1",
     "bare-tap": "^1.1.0",
     "bare-url": "^2.5.8",
-    "paparam": "^1.15.0"
+    "paparam": "^1.16.0"
   },
   "peerDependencies": {
+    "bare-abort-controller": "*",
     "react": "^19.0.0"
   },
+  "peerDependenciesMeta": {
+    "bare-abort-controller": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "bare-abort-controller": "^1.1.3",
     "bare-bundle": "^1.12.0",
     "bare-refresh-build": "^0.1.4",
     "brittle": "^4.3.0",
