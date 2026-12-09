@@ -56,10 +56,10 @@ An app is configured in `bark.config.js`, which exports either an object or a fu
 
 ```js
 /** @type {import('bark/config').Config} */
-module.exports = ({ platform }) => ({
+module.exports = ({ hosts }) => ({
   name: 'My App',
   identifier: 'com.example.myapp',
-  build: platform === 'ios' ? { provisioningProfile: 'App.mobileprovision' } : {}
+  build: hosts.includes('ios-arm64') ? { provisioningProfile: 'App.mobileprovision' } : {}
 })
 ```
 
@@ -69,7 +69,7 @@ The function is called with:
 | :--------- | :--------------------------------------------------------------------------------------------------------------- |
 | `platform` | The platform, such as `darwin`, `ios` or `android`.                                                              |
 | `device`   | The device from <https://github.com/holepunchto/bare-device>, or `null` when building, as a build has no device. |
-| `hosts`    | The hosts being built for, such as `['ios-arm64']`, when building.                                               |
+| `hosts`    | The hosts being built for, such as `['ios-arm64']`.                                                              |
 | `mode`     | The command the app is configured for: `dev`, `run`, `build` or `test`. `bark doctor` loads it as `dev`.         |
 
 The options are:

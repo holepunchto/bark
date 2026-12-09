@@ -75,10 +75,16 @@ test('a created app is configured for each platform', commands, async (t) => {
   t.is((await bark(['create', base, '--identifier', 'com.example.bob'])).code, 0)
 
   const ios = await config(base, { platform: 'ios', device: null, hosts: ['ios-arm64'] })
+  const simulator = await config(base, {
+    platform: 'ios',
+    device: null,
+    hosts: ['ios-arm64-simulator']
+  })
   const darwin = await config(base, { platform: 'darwin', device: null, hosts: ['darwin-arm64'] })
 
   t.is(ios.name, "Bob's App")
   t.is(ios.build.provisioningProfile, 'App.mobileprovision')
+  t.absent(simulator.build.provisioningProfile)
   t.absent(darwin.build.provisioningProfile)
 })
 
