@@ -35,6 +35,13 @@ interface ConfigOptions {
   watch?: string[]
   /** More functions to pass the bundle of the app through, after JSX is lowered. */
   transforms?: Transform[]
+  /**
+   * The asset maps to write, each a `.js`, `.mjs` or `.cjs` module keyed by its path, mapping the
+   * names it exports to a file, or to a pattern with one `*` in its file name.
+   */
+  assets?: Record<string, Record<string, string>>
+  /** Values to build into the app, which it imports from `bark/constants`, keyed by name. */
+  constants?: Record<string, unknown>
   /** More options for `bare-build`, such as its signing options. */
   build?: Partial<BuildOptions>
 }
@@ -50,6 +57,8 @@ type Config = ConfigOptions | ((context: Context) => ConfigOptions | Promise<Con
 interface ResolvedConfig extends Required<ConfigOptions> {
   /** The absolute path of the entry point of the app. */
   entry: string
+  /** The asset maps, with every path made absolute. */
+  assets: Record<string, Record<string, string>>
 }
 
 /** Resolve the options that the `bark.config.js` in `base` sets for `context`. */

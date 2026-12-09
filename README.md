@@ -46,7 +46,7 @@ render(<App />, window, { module })
 window.show()
 ```
 
-Modules can be written in JavaScript or TypeScript, with or without JSX: `.js`, `.jsx`, `.ts`, `.tsx`, and the `.cjs`, `.mjs`, `.cts` and `.mts` forms. As each module is bundled, types are stripped and JSX is lowered to calls to `react/jsx-runtime`, so a module that uses JSX imports nothing for it. `process.env.NODE_ENV` is also replaced with the mode of the command: `development` for `bark dev`, `test` for `bark test` and `production` otherwise. A module can leave out its extension when it is required, such as `require('./app')` for `app.jsx`. Types are stripped, not checked, so run `tsc` for that.
+Modules can be written in JavaScript or TypeScript, with or without JSX: `.js`, `.jsx`, `.ts`, `.tsx`, and the `.cjs`, `.mjs`, `.cts` and `.mts` forms. As each module is bundled, types are stripped and JSX is lowered to calls to `react/jsx-runtime`, so a module that uses JSX imports nothing for it. `process.env.NODE_ENV` is also replaced with the mode of the command, as React reads it: `development` for `bark dev`, `test` for `bark test` and `production` otherwise. A module can leave out its extension when it is required, such as `require('./app')` for `app.jsx`. Types are stripped, not checked, so run `tsc` for that.
 
 Passing `module` to `render()` lets a development build refresh the tree in place when the module changes. The hooks for refreshing modules by hand are exported from `bark/hot`, and do nothing outside a development build.
 
@@ -82,9 +82,69 @@ The options are:
 | `runtime`    | `bare-native/runtime`    | The runtime to build the app with.                                                         |
 | `watch`      | `[]`                     | More files for `bark dev` to watch, such as the input of a compiler.                       |
 | `transforms` | `[]`                     | More functions to pass the bundle of the app through, after JSX is lowered.                |
+| `assets`     | `{}`                     | The asset maps to write, as described below.                                               |
+| `constants`  | `{}`                     | Values to build into the app, which it imports from `bark/constants`, keyed by name.       |
 | `build`      | `{}`                     | More options for <https://github.com/holepunchto/bare-build>, such as its signing options. |
 
 A transform is called as `transform(bundle, { hosts })` with a bundle from <https://github.com/holepunchto/bare-bundle>, and returns the bundle to use in its place, or a promise for it, as the `transforms` of `bare-build`. Every command passes the bundle of the app through the transforms. `bark build` then compresses it with <https://github.com/holepunchto/bare-bundle-compress>.
+
+The values of `constants` are built into the app, which imports them from `bark/constants`, each by its name or all of them together. Each is a JSON value. The config is loaded in Node.js, so it can take them from the environment of the command. This builds the app for a channel, which defaults to `nightly`, such as with `APP_CHANNEL=production bark build`:
+
+```js
+const channel = process.env.APP_CHANNEL || 'nightly'
+
+module.exports = {
+  name: 'My App',
+  identifier: 'com.example.myapp',
+  constants: { channel }
+}
+```
+
+```js
+import { channel } from 'bark/constants'
+
+if (channel === 'nightly') showNightlyBanner()
+```
+
+Outside of Bark, such as in Node.js, `bark/constants` exports nothing.
+
+### Assets
+
+A module refers to a file that the app needs, such as an image, with `import.meta.asset()`, or `require.asset()` in CommonJS, which bundles the file along with the app. `import.meta.asset()` returns a `file:` URL, and `require.asset()` a path, either of which an `<image>` takes as its `source`:
+
+```jsx
+const icon = import.meta.asset('./icon.png')
+
+const element = <image source={icon} />
+```
+
+An app with many such files can have Bark write the modules that refer to them, as asset maps. Each is a module keyed by its path in `assets`, mapping each name it exports to a file, or to a pattern with one `*` in its file name. A pattern exports an object with a key for each file that it matches, which is the part of the file name that `*` matched:
+
+```js
+module.exports = {
+  name: 'My App',
+  identifier: 'com.example.myapp',
+  assets: {
+    'src/assets.js': {
+      icons: 'assets/icons/*.png',
+      background: 'assets/background.png'
+    }
+  }
+}
+```
+
+```js
+// Written by Bark from the assets of bark.config.js.
+
+export const icons = {
+  'arrow-left': import.meta.asset('../assets/icons/arrow-left.png'),
+  'arrow-right': import.meta.asset('../assets/icons/arrow-right.png')
+}
+
+export const background = import.meta.asset('../assets/background.png')
+```
+
+The maps are written by `bark dev`, `bark run`, `bark build` and `bark test` before they build the app, and `bark dev` writes them again as files are added and removed, which refreshes the app. Each is written as an ES module or as CommonJS, as `package.json` makes its extension, along with declarations that list its keys, such as `src/assets.d.ts`. Keep the maps in version control, so that the declarations are there for `tsc` and editors, and leave them out of formatters, as Bark writes them again whenever they differ.
 
 ### API
 

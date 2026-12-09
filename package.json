@@ -48,6 +48,10 @@
       "types": "./hot.d.ts",
       "default": "./hot.js"
     },
+    "./constants": {
+      "types": "./constants.d.ts",
+      "default": "./constants.js"
+    },
     "./test": {
       "types": "./lib/harness.d.ts",
       "default": "./lib/harness.js"
@@ -81,6 +85,8 @@
     "config.d.ts",
     "hot.js",
     "hot.d.ts",
+    "constants.js",
+    "constants.d.ts",
     "bin.js",
     "lib",
     "templates"
