@@ -17,8 +17,8 @@ interface Context {
   platform: string
   /** The device to run on, or `null` when building, as a build has no device. */
   device: AppDevice | null
-  /** The hosts being built for, such as `['ios-arm64']`, when building. */
-  hosts?: Host[]
+  /** The hosts being built for, such as `['ios-arm64']`. */
+  hosts: Host[]
   mode: Mode
 }
 
