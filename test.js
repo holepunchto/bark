@@ -20,6 +20,8 @@ test('config from a function of the target, with defaults from package.json', as
     runtime: pathToFileURL(require.resolve('bare-native/runtime')).href,
     watch: [],
     transforms: [],
+    assets: {},
+    constants: {},
     build: { sign: true }
   })
 })
@@ -171,6 +173,69 @@ test('TypeScript and JSX modules are compiled as the app is built', commands, as
   const { stdout } = await bark(['run'], { cwd: base })
 
   t.ok(/^object production$/m.test(stdout))
+})
+
+test('the constants of the config are built into the app', commands, async (t) => {
+  const base = await app(t, {
+    'package.json': '{ "name": "fixture", "type": "module", "main": "index.js" }\n',
+    'bark.config.js':
+      "export default { identifier: 'to.holepunch.bark.fixture', constants: { channel: 'internal', flags: { beta: true } } }\n",
+    'index.js':
+      "import constants, { channel } from 'bark/constants'\nconsole.log(channel, JSON.stringify(constants.flags))\nBare.exit(0)\n"
+  })
+
+  const { stdout } = await bark(['run'], { cwd: base })
+
+  t.ok(/^internal {"beta":true}$/m.test(stdout), stdout)
+})
+
+test('the asset maps of the config are written before the app is built', commands, async (t) => {
+  const base = await app(t, {
+    'package.json': '{ "name": "fixture", "type": "module", "main": "index.js" }\n',
+    'bark.config.js':
+      "export default { identifier: 'to.holepunch.bark.fixture', assets: { 'lib/assets.js': { icons: 'icons/*.png', logo: 'logo.png' } } }\n",
+    'index.js':
+      "import { icons, logo } from './lib/assets.js'\nconsole.log(JSON.stringify(Object.keys(icons)), new URL(icons.a).protocol, new URL(logo).protocol)\nBare.exit(0)\n",
+    'logo.png': 'logo'
+  })
+
+  fs.mkdirSync(path.join(base, 'icons'))
+  fs.writeFileSync(path.join(base, 'icons', 'b.png'), 'b')
+  fs.writeFileSync(path.join(base, 'icons', 'a.png'), 'a')
+
+  const { stdout } = await bark(['run'], { cwd: base })
+
+  t.ok(/^\["a","b"\] file: file:$/m.test(stdout), stdout)
+})
+
+test('a development build refreshes as files are added to an asset map', commands, async (t) => {
+  const base = await app(t, {
+    'package.json': JSON.stringify({
+      name: 'fixture',
+      main: 'index.js',
+      imports: { '#hold': { linux: './hold.js', default: './none.js' } }
+    }),
+    'bark.config.js':
+      "module.exports = { identifier: 'to.holepunch.bark.fixture', assets: { 'assets.js': { icons: 'icons/*.png' } } }\n",
+    'hold.js': "require('bare-gtk/application').getDefault().hold()\n",
+    'none.js': '',
+    'index.js': "require('#hold')\nconsole.log(Object.keys(require('./assets').icons).join(' '))\n"
+  })
+
+  fs.mkdirSync(path.join(base, 'icons'))
+  fs.writeFileSync(path.join(base, 'icons', 'a.png'), 'a')
+
+  const dev = start(['dev', '--port', String(await freePort())], { cwd: base })
+
+  t.teardown(() => dev.kill())
+
+  await dev.line('a')
+
+  fs.writeFileSync(path.join(base, 'icons', 'b.png'), 'b')
+
+  await dev.line('a b')
+
+  t.pass('the added file reached the app')
 })
 
 test('a development build refreshes as its files change', commands, async (t) => {
