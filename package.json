@@ -126,7 +126,7 @@
     "bare-os": "^3.9.3",
     "bare-path": "^3.1.2",
     "bare-pointer": "^0.2.3",
-    "bare-refresh": "^0.1.0",
+    "bare-refresh": "^0.1.7",
     "bare-refresh-loop": "^0.1.7",
     "bare-refresh-transport-tcp": "^0.1.1",
     "bare-tap": "^1.1.0",
