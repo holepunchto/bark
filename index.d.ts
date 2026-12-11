@@ -28,6 +28,7 @@ export import VirtualizedList = react.VirtualizedList
 
 export import StyleSheet = react.StyleSheet
 export import Alert = react.Alert
+export import Application = react.Application
 export import Appearance = react.Appearance
 export import Clipboard = react.Clipboard
 export import Dimensions = react.Dimensions

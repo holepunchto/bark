@@ -29,6 +29,7 @@ exports.VirtualizedList = react.VirtualizedList
 
 exports.StyleSheet = react.StyleSheet
 exports.Alert = react.Alert
+exports.Application = react.Application
 exports.Appearance = react.Appearance
 exports.Clipboard = react.Clipboard
 exports.Dimensions = react.Dimensions
