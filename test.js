@@ -17,6 +17,7 @@ test('config from a function of the target, with defaults from package.json', as
     entry: path.join(base, 'app.js'),
     name: 'fixture',
     identifier: 'to.holepunch.ios.dev',
+    version: '1.0.0',
     runtime: pathToFileURL(require.resolve('bare-native/runtime')).href,
     watch: [],
     transforms: [],
@@ -187,6 +188,18 @@ test('the constants of the config are built into the app', commands, async (t) =
   const { stdout } = await bark(['run'], { cwd: base })
 
   t.ok(/^internal {"beta":true}$/m.test(stdout), stdout)
+})
+
+test('the app is built with its name, identifier and version', commands, async (t) => {
+  const base = await app(t, {
+    'package.json': '{ "name": "fixture", "version": "2.1.0-beta.3", "main": "index.js" }\n',
+    'index.js':
+      "const { name, identifier, version } = require('bark/manifest')\nconsole.log(name, identifier, version)\nBare.exit(0)\n"
+  })
+
+  const { stdout } = await bark(['run'], { cwd: base })
+
+  t.ok(/^fixture to\.holepunch\.bark\.fixture 2\.1\.0-beta\.3$/m.test(stdout), stdout)
 })
 
 test('the asset maps of the config are written before the app is built', commands, async (t) => {

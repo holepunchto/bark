@@ -21,7 +21,7 @@ For a small app with tests, see [`example/`](example/).
 
 ### Writing an app
 
-Everything an app needs is exported from `bark`: the React renderer, the components, `Window`, the platform APIs such as `StyleSheet`, `Alert`, `Appearance`, `Clipboard`, `Dimensions` and `Keyboard`, and the hooks `useColorScheme()`, `useWindowDimensions()`, `useKeyboard()` and `useWindow()`.
+Everything an app needs is exported from `bark`: the React renderer, the components, `Window`, the platform APIs such as `StyleSheet`, `Alert`, `Application`, `Appearance`, `Clipboard`, `Dimensions` and `Keyboard`, and the hooks `useColorScheme()`, `useWindowDimensions()`, `useKeyboard()` and `useWindow()`.
 
 ```js
 const { useState } = require('react')
@@ -107,6 +107,16 @@ if (channel === 'nightly') showNightlyBanner()
 ```
 
 Outside of Bark, such as in Node.js, `bark/constants` exports nothing.
+
+The app can also import its own name, identifier and version from `bark/manifest`. The version is `build.version` of the config, or else `version` of `package.json`, as `bare-build` writes into the metadata of the platform, but with any prerelease tag kept:
+
+```js
+import { version } from 'bark/manifest'
+
+console.log(`Running version ${version}`)
+```
+
+Outside of Bark, `bark/manifest` exports nothing as well.
 
 ### Assets
 

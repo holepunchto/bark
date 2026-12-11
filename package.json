@@ -52,6 +52,10 @@
       "types": "./constants.d.ts",
       "default": "./constants.js"
     },
+    "./manifest": {
+      "types": "./manifest.d.ts",
+      "default": "./manifest.js"
+    },
     "./test": {
       "types": "./lib/harness.d.ts",
       "default": "./lib/harness.js"
@@ -87,6 +91,8 @@
     "hot.d.ts",
     "constants.js",
     "constants.d.ts",
+    "manifest.js",
+    "manifest.d.ts",
     "bin.js",
     "lib",
     "templates"
@@ -112,20 +118,20 @@
   },
   "homepage": "https://github.com/holepunchto/bark#readme",
   "dependencies": {
-    "bare-animation-frame": "^0.1.3",
+    "bare-animation-frame": "^0.2.0",
     "bare-build": "^2.2.0",
     "bare-bundle-compress": "^0.1.2",
     "bare-bundle-lower": "^0.1.5",
     "bare-bundle-type-strip": "^0.1.1",
     "bare-device": "^0.1.16",
     "bare-fs": "^4.8.2",
-    "bare-native": "^0.3.11",
-    "bare-native-query": "^0.1.0",
-    "bare-native-react": "^0.1.4",
-    "bare-native-test": "^0.2.2",
+    "bare-native": "^0.4.0",
+    "bare-native-query": "^0.1.1",
+    "bare-native-react": "^0.2.0",
+    "bare-native-test": "^0.3.1",
     "bare-os": "^3.9.3",
     "bare-path": "^3.1.2",
-    "bare-pointer": "^0.2.3",
+    "bare-pointer": "^0.3.1",
     "bare-refresh": "^0.1.7",
     "bare-refresh-loop": "^0.1.7",
     "bare-refresh-transport-tcp": "^0.1.1",
