@@ -88,6 +88,8 @@ The options are:
 
 A transform is called as `transform(bundle, { hosts })` with a bundle from <https://github.com/holepunchto/bare-bundle>, and returns the bundle to use in its place, or a promise for it, as the `transforms` of `bare-build`. Every command passes the bundle of the app through the transforms. `bark build` then compresses it with <https://github.com/holepunchto/bare-bundle-compress>.
 
+`bark build` also leaves out the parts of Bark that the app does not name, such as the web view and its addon in an app that has neither `WebView` nor `<web-view>` in its modules. Import a part to keep it where its name is only put together as the app runs, or where a later update of the JavaScript of the app may use it.
+
 The values of `constants` are built into the app, which imports them from `bark/constants`, each by its name or all of them together. Each is a JSON value. The config is loaded in Node.js, so it can take them from the environment of the command. This builds the app for a channel, which defaults to `nightly`, such as with `APP_CHANNEL=production bark build`:
 
 ```js

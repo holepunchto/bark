@@ -5,6 +5,8 @@ const path = require('path')
 const { pathToFileURL } = require('url')
 const pack = require('bare-refresh-build/pack')
 const config = require('./lib/config')
+const compile = require('./lib/compile')
+const trim = require('./lib/trim')
 
 const fixtures = path.join(__dirname, 'test', 'fixtures')
 
@@ -67,10 +69,39 @@ test('app entry points leave the tooling out of the bundle', async (t) => {
   }
 })
 
+test('an app has the parts that it names', async (t) => {
+  for (const source of [
+    "import { WebView } from 'bark'",
+    "import { WebView as Page } from 'bark'",
+    "import * as bark from 'bark'\nbark.WebView",
+    "const { WebView } = require('bark')",
+    "require('bark').WebView",
+    "import('bark').then(({ WebView }) => WebView)",
+    "import './page.jsx'",
+    "import './kinds.json'"
+  ]) {
+    const parts = await trimmed(t, {
+      'index.js': `${source}\n`,
+      'page.jsx': 'export const page = <web-view />\n',
+      'kinds.json': '["web-view"]\n'
+    })
+
+    t.ok(
+      ['View', 'WebView', 'Window'].every((name) => parts.includes(name)),
+      source
+    )
+    t.absent(
+      ['Clipboard', 'Image', 'TextInput'].some((name) => parts.includes(name)),
+      source
+    )
+  }
+})
+
 // The commands only run in Node.js, and build and launch apps on this machine.
 const isNode = typeof Bare === 'undefined'
 
 const commands = { skip: !isNode, timeout: 5 * 60 * 1000 }
+const macOS = { ...commands, skip: !isNode || os.platform() !== 'darwin' }
 
 test('a created app is configured for each platform', commands, async (t) => {
   const base = path.join(await t.tmp(), "Bob's App")
@@ -137,6 +168,39 @@ test('an app is built into the output directory', commands, async (t) => {
     t.is(path.dirname(path.dirname(built)), path.join(base, args.length === 0 ? 'out' : 'dist'))
     t.ok(fs.existsSync(built))
   }
+})
+
+test('a built app runs with the parts that it uses', macOS, async (t) => {
+  const { execFileSync } = require('child_process')
+
+  const base = await app(t, {
+    'package.json': '{ "name": "fixture", "main": "index.jsx" }\n',
+    'index.jsx': `
+      const { FlatList, render, Window } = require('bark')
+
+      const errors = []
+
+      console.error = (...args) => errors.push(args.join(' '))
+
+      render(
+        <view>
+          <switch value />
+          <FlatList data={['a']} renderItem={({ item }) => <text>{item}</text>} />
+        </view>,
+        new Window(200, 200)
+      )
+
+      setTimeout(() => {
+        console.log(JSON.stringify(errors))
+        Bare.exit(0)
+      }, 500)
+    `
+  })
+
+  const { stdout } = await bark(['build'], { cwd: base })
+  const built = path.resolve(base, /^Built (.+)$/m.exec(stdout)[1])
+
+  t.is(execFileSync(path.join(built, 'Contents/MacOS/fixture'), { encoding: 'utf8' }), '[]\n')
 })
 
 test('a running app prints what it prints', commands, async (t) => {
@@ -457,6 +521,17 @@ function spawn(args, opts = {}) {
     cwd,
     stdio: ['ignore', 'pipe', 'pipe']
   })
+}
+
+// The parts of `bare-native` that are left in an app.
+async function trimmed(t, files) {
+  const base = await app(t, files)
+  const { readModule, aliases } = compile('production', {})
+  const project = { entry: path.join(base, 'index.js'), build: {} }
+  const read = await trim(project, { hosts: ['ios-arm64'], readModule, aliases })
+  const source = await read(pathToFileURL(require.resolve('bare-native')))
+
+  return [...String(source).matchAll(/^exports\.(\w+)/gm)].map(([, name]) => name)
 }
 
 // An app outside of this package, which resolves its dependencies from it.
